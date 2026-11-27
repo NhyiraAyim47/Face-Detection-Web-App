@@ -180,18 +180,23 @@ export default function Home() {
       const boxWidth = x2 - x1;
       const boxHeight = y2 - y1;
 
+      // Determine if face identity is confirmed or unknown
+      const isUnknown = det.name === "Unknown Face" || (det as any).isUnknown || det.confidence < 0.65;
+      const displayName = isUnknown ? "Unknown Face" : (det.name || "Face");
+      const boxColor = isUnknown ? "#F59E0B" : "#10B981"; // Amber for unknown, Emerald green for recognized
+
       // Draw bounding box
-      ctx.strokeStyle = "#10B981"; // Emerald green
+      ctx.strokeStyle = boxColor;
       ctx.lineWidth = Math.max(3, Math.round(canvas.width / 300));
       ctx.strokeRect(x1, y1, boxWidth, boxHeight);
 
       // Label background & text
-      const label = `${det.name || "Face"} ${(det.confidence * 100).toFixed(1)}%`;
+      const label = `${displayName} ${(det.confidence * 100).toFixed(1)}%`;
       ctx.font = `bold ${Math.max(16, Math.round(canvas.width / 40))}px sans-serif`;
       const textMetrics = ctx.measureText(label);
       const textHeight = Math.max(18, Math.round(canvas.width / 40));
 
-      ctx.fillStyle = "#10B981";
+      ctx.fillStyle = boxColor;
       ctx.fillRect(x1, y1 - textHeight - 8, textMetrics.width + 12, textHeight + 8);
 
       ctx.fillStyle = "#FFFFFF";
@@ -368,17 +373,33 @@ export default function Home() {
               </div>
 
               <div className="mt-2 flex flex-col gap-2 max-h-48 overflow-y-auto">
-                {detections.map((det, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between text-xs py-1.5 px-3 bg-slate-50 rounded-lg border border-slate-100"
-                  >
-                    <span className="font-medium text-slate-700">Face #{index + 1}</span>
-                    <span className="font-semibold text-emerald-600">
-                      {(det.confidence * 100).toFixed(1)}% conf
-                    </span>
-                  </div>
-                ))}
+                {detections.map((det, index) => {
+                  const isUnknown =
+                    det.name === "Unknown Face" || (det as any).isUnknown || det.confidence < 0.65;
+                  const displayName = isUnknown ? "Unknown Face" : (det.name || `Face #${index + 1}`);
+                  return (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between text-xs py-1.5 px-3 bg-slate-50 rounded-lg border border-slate-100"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            isUnknown ? "bg-amber-500" : "bg-emerald-500"
+                          }`}
+                        />
+                        <span className="font-medium text-slate-800">{displayName}</span>
+                      </div>
+                      <span
+                        className={`font-semibold ${
+                          isUnknown ? "text-amber-600" : "text-emerald-600"
+                        }`}
+                      >
+                        {(det.confidence * 100).toFixed(1)}% conf
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -77,6 +77,21 @@ export async function POST(req: NextRequest) {
       predictions = [rawData];
     }
 
+    // Apply Certainty Threshold Fallback:
+    // If the model's confidence in an individual's identity is below 65%,
+    // label it as "Unknown Face" to prevent misclassifying strangers or ambiguous faces.
+    const CERTAINTY_THRESHOLD = 0.65;
+    predictions = predictions.map((pred: any) => {
+      const conf = typeof pred.confidence === "number" ? pred.confidence : 0;
+      const isKnown = conf >= CERTAINTY_THRESHOLD;
+      return {
+        ...pred,
+        originalName: pred.name,
+        name: isKnown ? (pred.name || "Face") : "Unknown Face",
+        isUnknown: !isKnown,
+      };
+    });
+
     return NextResponse.json({
       success: true,
       count: predictions.length,
