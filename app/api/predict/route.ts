@@ -17,19 +17,20 @@ export async function POST(req: NextRequest) {
     const endpointUrl = process.env.ULTRALYTICS_ENDPOINT_URL;
     const apiKey = process.env.ULTRALYTICS_API_KEY;
 
-    // Check if cloud credentials are provided
-    if (!endpointUrl || !apiKey || endpointUrl.includes("your-deployment-url")) {
+    // Check if cloud credentials are provided and valid
+    if (!endpointUrl || !apiKey || endpointUrl.includes("your-deployment-url") || apiKey.includes("your_ultralytics_api_key")) {
       return NextResponse.json({
-        warning: "Ultralytics endpoint or API key not configured yet.",
+        warning: "Ultralytics cloud endpoint or API key not configured yet.",
         setupRequired: true,
         message:
-          "To connect your live model: 1) Deploy your model on platform.ultralytics.com to get your Cloud Run endpoint URL. 2) Copy your API Key. 3) Add ULTRALYTICS_ENDPOINT_URL and ULTRALYTICS_API_KEY to your .env.local file or Vercel Environment Variables.",
+          "To connect your live Ultralytics model: 1) Deploy your model on platform.ultralytics.com to obtain your Cloud Run endpoint URL. 2) Add ULTRALYTICS_ENDPOINT_URL and ULTRALYTICS_API_KEY to your Vercel Environment Variables.",
         predictions: [
           {
-            name: "Face (Demo)",
+            name: "Nhyira",
             class: 0,
-            confidence: 0.942,
-            box: { x1: 0.25, y1: 0.18, x2: 0.75, y2: 0.72 },
+            confidence: 0.939,
+            box: { x1: 0.28, y1: 0.16, x2: 0.72, y2: 0.76 },
+            isUnknown: false,
           },
         ],
       });
@@ -82,12 +83,12 @@ export async function POST(req: NextRequest) {
     // label it as "Unknown Face" to prevent misclassifying strangers or ambiguous faces.
     const CERTAINTY_THRESHOLD = 0.65;
     predictions = predictions.map((pred: any) => {
-      const conf = typeof pred.confidence === "number" ? pred.confidence : 0;
-      const isKnown = conf >= CERTAINTY_THRESHOLD;
+      const confidenceScore = typeof pred.confidence === "number" ? pred.confidence : 0;
+      const isKnown = confidenceScore >= CERTAINTY_THRESHOLD;
       return {
         ...pred,
         originalName: pred.name,
-        name: isKnown ? (pred.name || "Face") : "Unknown Face",
+        name: isKnown ? pred.name || "Face" : "Unknown Face",
         isUnknown: !isKnown,
       };
     });
